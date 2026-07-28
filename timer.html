@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>타이머</title>
+<style>
+  :root {
+    --bg: #0f1115;
+    --card: #171a21;
+    --text: #eef0f4;
+    --muted: #8a90a0;
+    --accent: #5b8cff;
+    --accent2: #ff5b6a;
+    --ring-bg: #232735;
+    --success: #4caf7d;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Malgun Gothic", sans-serif;
+  }
+  body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+  .app {
+    width: 100%;
+    max-width: 420px;
+    background: var(--card);
+    border-radius: 20px;
+    padding: 32px 28px 28px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+  }
+  .tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 24px;
+    background: var(--ring-bg);
+    padding: 4px;
+    border-radius: 12px;
+  }
+  .tab {
+    flex: 1;
+    text-align: center;
+    padding: 10px 0;
+    border-radius: 9px;
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 14px;
+    font-weight: 600;
+    transition: background .2s, color .2s;
+    user-select: none;
+  }
+  .tab.active {
+    background: var(--accent);
+    color: white;
+  }
+  .ring-wrap {
+    position: relative;
+    width: 280px;
+    height: 280px;
+    margin: 0 auto 28px;
+  }
+  svg { transform: rotate(-90deg); }
+  .ring-bg { stroke: var(--ring-bg); }
+  .ring-fg {
+    stroke: var(--accent);
+    stroke-linecap: round;
+    transition: stroke-dashoffset .25s linear, stroke .3s;
+  }
+  .ring-fg.warn { stroke: var(--accent2); }
+  .time-display {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 48px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 1px;
+  }
+  .category-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .category-label {
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: .5px;
+  }
+  .manage-toggle {
+    background: none;
+    border: none;
+    color: var(--accent);
+    font-size: 13px;
+    cursor: pointer;
+    padding: 4px 6px;
+  }
+  .categories {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .category-btn {
+    position: relative;
+    background: var(--ring-bg);
+    color: var(--text);
+    border: none;
+    padding: 10px 20px 10px 14px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 13px;
+    text-align: left;
+    line-height: 1.5;
+    transition: background .15s;
+  }
+  .category-btn:hover { background: #2a2f3e; }
+  .category-btn:disabled { opacity: .5; cursor: not-allowed; }
+  .category-btn .category-name { display: block; font-weight: 600; }
+  .category-btn .category-time { display: block; color: var(--muted); font-size: 11px; }
+  .category-delete {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    width: 16px;
+    height: 16px;
+    line-height: 16px;
+    text-align: center;
+    border-radius: 50%;
+    background: #333a4a;
+    color: var(--muted);
+    border: none;
+    font-size: 11px;
+    cursor: pointer;
+    padding: 0;
+  }
+  .category-delete:hover { background: var(--accent2); color: white; }
+  .empty-hint {
+    color: var(--muted);
+    font-size: 13px;
+    margin-bottom: 14px;
+  }
+  .add-category-form {
+    background: var(--ring-bg);
+    border-radius: 12px;
+    padding: 14px;
+    margin-bottom: 20px;
+  }
+  .add-category-form input[type="text"] {
+    width: 100%;
+    background: #232735;
+    border: none;
+    color: var(--text);
+    border-radius: 8px;
+    padding: 10px;
+    font-size: 14px;
+    margin-bottom: 10px;
+  }
+  .add-category-form input[type="text"]:focus { outline: 2px solid var(--accent); }
+  .add-category-form .custom-input { margin-bottom: 10px; }
+  .add-form-actions {
+    display: flex;
+    gap: 8px;
+  }
+  .add-form-actions .btn {
+    flex: 1;
+    min-width: 0;
+    padding: 10px;
+    font-size: 13px;
+  }
+  .custom-input {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    margin-bottom: 20px;
+  }
+  .custom-input input {
+    width: 64px;
+    text-align: center;
+    background: var(--ring-bg);
+    border: none;
+    color: var(--text);
+    border-radius: 10px;
+    padding: 8px 4px;
+    font-size: 16px;
+    font-variant-numeric: tabular-nums;
+  }
+  .custom-input input:focus { outline: 2px solid var(--accent); }
+  .custom-input span {
+    align-self: center;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .controls {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+  }
+  .btn {
+    border: none;
+    border-radius: 12px;
+    padding: 14px 22px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    color: white;
+    min-width: 96px;
+  }
+  .btn-start { background: var(--accent); }
+  .btn-start:hover { background: #4a79ea; }
+  .btn-pause { background: #b98c2e; }
+  .btn-pause:hover { background: #a37c28; }
+  .btn-reset { background: var(--ring-bg); color: var(--text); }
+  .btn-reset:hover { background: #2a2f3e; }
+  .btn-lap { background: var(--ring-bg); color: var(--text); }
+  .btn-lap:hover { background: #2a2f3e; }
+  .hidden { display: none !important; }
+  .laps {
+    margin-top: 20px;
+    max-height: 140px;
+    overflow-y: auto;
+    font-size: 14px;
+  }
+  .lap-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 4px;
+    border-bottom: 1px solid var(--ring-bg);
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .lap-row span:first-child { color: var(--text); }
+  .status {
+    text-align: center;
+    color: var(--muted);
+    font-size: 13px;
+    margin-top: 14px;
+    min-height: 16px;
+  }
+  .time-display.done { color: var(--accent2); animation: pulse 1s infinite; }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="tabs">
+    <div class="tab active" data-mode="countdown">카운트다운</div>
+    <div class="tab" data-mode="stopwatch">스톱워치</div>
+  </div>
+
+  <div class="ring-wrap">
+    <svg width="280" height="280">
+      <circle class="ring-bg" cx="140" cy="140" r="120" stroke-width="14" fill="none"></circle>
+      <circle id="ringFg" class="ring-fg" cx="140" cy="140" r="120" stroke-width="14" fill="none"
+        stroke-dasharray="754" stroke-dashoffset="754"></circle>
+    </svg>
+    <div class="time-display" id="display">00:00</div>
+  </div>
+
+  <div id="countdownSetup">
+    <div class="category-header">
+      <span class="category-label">카테고리</span>
+      <button class="manage-toggle" id="manageToggle">+ 카테고리 추가</button>
+    </div>
+    <div class="categories" id="categoryList"></div>
+
+    <div class="add-category-form hidden" id="addForm">
+      <input type="text" id="catName" placeholder="분류 이름 (예: 공부, 운동, 휴식)" maxlength="12">
+      <div class="custom-input">
+        <input type="number" id="catH" min="0" max="23" value="0" aria-label="시">
+        <span>시</span>
+        <input type="number" id="catM" min="0" max="59" value="5">
+        <span>분</span>
+        <input type="number" id="catS" min="0" max="59" value="0">
+        <span>초</span>
+      </div>
+      <div class="add-form-actions">
+        <button type="button" class="btn btn-start" id="saveCatBtn">저장</button>
+        <button type="button" class="btn btn-reset" id="cancelCatBtn">취소</button>
+      </div>
+    </div>
+
+    <div class="custom-input">
+      <input type="number" id="inpH" min="0" max="23" value="0" aria-label="시">
+      <span>시</span>
+      <input type="number" id="inpM" min="0" max="59" value="5">
+      <span>분</span>
+      <input type="number" id="inpS" min="0" max="59" value="0">
+      <span>초</span>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="btn btn-start" id="startBtn">시작</button>
+    <button class="btn btn-pause hidden" id="pauseBtn">일시정지</button>
+    <button class="btn btn-lap hidden" id="lapBtn">랩</button>
+    <button class="btn btn-reset" id="resetBtn">초기화</button>
+  </div>
+
+  <div class="status" id="status"></div>
+  <div class="laps hidden" id="laps"></div>
+</div>
+
+<audio id="beep" preload="auto">
+  <source src="data:audio/wav;base64,UklGRl9vT19XQVZFZm10IBAAAAABAAEAgD4AAIA+AAABAAgAZGF0YQ==" type="audio/wav">
+</audio>
+
+<script>
+(function() {
+  const display = document.getElementById('display');
+  const ringFg = document.getElementById('ringFg');
+  const startBtn = document.getElementById('startBtn');
+  const pauseBtn = document.getElementById('pauseBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  const lapBtn = document.getElementById('lapBtn');
+  const statusEl = document.getElementById('status');
+  const lapsEl = document.getElementById('laps');
+  const countdownSetup = document.getElementById('countdownSetup');
+  const tabs = document.querySelectorAll('.tab');
+  const inpH = document.getElementById('inpH');
+  const inpM = document.getElementById('inpM');
+  const inpS = document.getElementById('inpS');
+  const categoryList = document.getElementById('categoryList');
+  const manageToggle = document.getElementById('manageToggle');
+  const addForm = document.getElementById('addForm');
+  const catName = document.getElementById('catName');
+  const catH = document.getElementById('catH');
+  const catM = document.getElementById('catM');
+  const catS = document.getElementById('catS');
+  const saveCatBtn = document.getElementById('saveCatBtn');
+  const cancelCatBtn = document.getElementById('cancelCatBtn');
+  const CIRCUMFERENCE = 2 * Math.PI * 120;
+  const CATEGORY_KEY = 'timerCategories';
+  const DEFAULT_CATEGORIES = [
+    { id: 'd1', name: '집중', sec: 1500 },
+    { id: 'd2', name: '운동', sec: 600 },
+    { id: 'd3', name: '휴식', sec: 300 },
+    { id: 'd4', name: '명상', sec: 60 },
+  ];
+
+  let mode = 'countdown';
+  let running = false;
+  let intervalId = null;
+  let totalMs = 0;      // countdown: target duration
+  let remainingMs = 0;  // countdown: time left
+  let elapsedMs = 0;    // stopwatch: time elapsed
+  let lastTick = 0;
+  let lapCount = 0;
+  let lastLapMs = 0;
+  let categories = loadCategories();
+  let animId = null;
+
+  ringFg.style.strokeDasharray = CIRCUMFERENCE;
+
+  function fmt(ms, showHours) {
+    const totalSec = Math.max(0, Math.round(ms / 1000));
+    const h = Math.floor(totalSec / 3600);
+    const m = Math.floor((totalSec % 3600) / 60);
+    const s = totalSec % 60;
+    if (showHours || h > 0) {
+      return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+    }
+    return `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  }
+
+  function fmtStopwatch(ms) {
+    const totalSec = ms / 1000;
+    const m = Math.floor(totalSec / 60);
+    const s = Math.floor(totalSec % 60);
+    const cs = Math.floor((ms % 1000) / 10);
+    return `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}.${String(cs).padStart(2,'0')}`;
+  }
+
+  function setRing(fraction, warn) {
+    const offset = CIRCUMFERENCE * (1 - fraction);
+    ringFg.style.strokeDashoffset = offset;
+    ringFg.classList.toggle('warn', !!warn);
+  }
+
+  function loadCategories() {
+    try {
+      const raw = localStorage.getItem(CATEGORY_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch (e) { /* ignore corrupt storage */ }
+    return DEFAULT_CATEGORIES.slice();
+  }
+
+  function saveCategories() {
+    localStorage.setItem(CATEGORY_KEY, JSON.stringify(categories));
+  }
+
+  function fmtDuration(sec) {
+    const h = Math.floor(sec / 3600);
+    const m = Math.floor((sec % 3600) / 60);
+    const s = sec % 60;
+    const parts = [];
+    if (h) parts.push(h + '시간');
+    if (m) parts.push(m + '분');
+    if (s || parts.length === 0) parts.push(s + '초');
+    return parts.join(' ');
+  }
+
+  function renderCategories() {
+    categoryList.innerHTML = '';
+    if (categories.length === 0) {
+      const hint = document.createElement('div');
+      hint.className = 'empty-hint';
+      hint.textContent = '저장된 카테고리가 없습니다. "+ 카테고리 추가"로 만들어보세요.';
+      categoryList.appendChild(hint);
+      return;
+    }
+    categories.forEach(cat => {
+      const btn = document.createElement('button');
+      btn.className = 'category-btn';
+      btn.disabled = running;
+      btn.innerHTML = `<span class="category-name"></span><span class="category-time"></span>
+        <button type="button" class="category-delete" aria-label="삭제">×</button>`;
+      btn.querySelector('.category-name').textContent = cat.name;
+      btn.querySelector('.category-time').textContent = fmtDuration(cat.sec);
+      btn.addEventListener('click', () => selectCategory(cat.sec));
+      btn.querySelector('.category-delete').addEventListener('click', (e) => {
+        e.stopPropagation();
+        categories = categories.filter(c => c.id !== cat.id);
+        saveCategories();
+        renderCategories();
+      });
+      categoryList.appendChild(btn);
+    });
+  }
+
+  function selectCategory(sec) {
+    if (running || mode !== 'countdown') return;
+    animateToTime(sec);
+  }
+
+  function animateToTime(targetSec) {
+    if (animId) cancelAnimationFrame(animId);
+    const targetMs = targetSec * 1000;
+    const startMs = remainingMs;
+    const showHours = targetMs >= 3600000 || startMs >= 3600000;
+    totalMs = targetMs;
+    display.classList.remove('done');
+    statusEl.textContent = '';
+    const startTime = performance.now();
+    const duration = 500;
+
+    function step(now) {
+      const t = Math.min(1, (now - startTime) / duration);
+      const eased = 1 - Math.pow(1 - t, 3);
+      const currentMs = startMs + (targetMs - startMs) * eased;
+      remainingMs = currentMs;
+      display.textContent = fmt(currentMs, showHours);
+      const frac = totalMs > 0 ? 1 - (currentMs / totalMs) : 0;
+      setRing(Math.max(0, Math.min(1, frac)), false);
+      if (t < 1) {
+        animId = requestAnimationFrame(step);
+      } else {
+        animId = null;
+        remainingMs = targetMs;
+        display.textContent = fmt(targetMs, targetMs >= 3600000);
+        setRing(0, false);
+        const h = Math.floor(targetSec / 3600);
+        const m = Math.floor((targetSec % 3600) / 60);
+        const s = targetSec % 60;
+        inpH.value = h;
+        inpM.value = m;
+        inpS.value = s;
+        startBtn.classList.remove('hidden');
+        startBtn.textContent = '시작';
+        pauseBtn.classList.add('hidden');
+      }
+    }
+    animId = requestAnimationFrame(step);
+  }
+
+  function switchMode(newMode) {
+    if (running) return;
+    mode = newMode;
+    tabs.forEach(t => t.classList.toggle('active', t.dataset.mode === mode));
+    countdownSetup.classList.toggle('hidden', mode !== 'countdown');
+    lapBtn.classList.toggle('hidden', mode !== 'stopwatch' || !running);
+    resetAll();
+  }
+
+  function resetAll() {
+    running = false;
+    clearInterval(intervalId);
+    if (animId) { cancelAnimationFrame(animId); animId = null; }
+    renderCategories();
+    display.classList.remove('done');
+    statusEl.textContent = '';
+    lapsEl.classList.add('hidden');
+    lapsEl.innerHTML = '';
+    lapCount = 0;
+    lastLapMs = 0;
+    startBtn.classList.remove('hidden');
+    startBtn.textContent = '시작';
+    pauseBtn.classList.add('hidden');
+    lapBtn.classList.add('hidden');
+
+    if (mode === 'countdown') {
+      const h = parseInt(inpH.value) || 0;
+      const m = parseInt(inpM.value) || 0;
+      const s = parseInt(inpS.value) || 0;
+      totalMs = (h * 3600 + m * 60 + s) * 1000;
+      remainingMs = totalMs;
+      display.textContent = fmt(remainingMs, h > 0);
+      setRing(0, false);
+    } else {
+      elapsedMs = 0;
+      display.textContent = fmtStopwatch(0);
+      setRing(0, false);
+    }
+  }
+
+  function tick() {
+    const now = Date.now();
+    const delta = now - lastTick;
+    lastTick = now;
+
+    if (mode === 'countdown') {
+      remainingMs -= delta;
+      if (remainingMs <= 0) {
+        remainingMs = 0;
+        display.textContent = fmt(0, totalMs >= 3600000);
+        setRing(1, true);
+        finishCountdown();
+        return;
+      }
+      const h = Math.floor(remainingMs / 3600000);
+      display.textContent = fmt(remainingMs, totalMs >= 3600000);
+      const frac = 1 - (remainingMs / totalMs);
+      setRing(frac, remainingMs < totalMs * 0.1);
+    } else {
+      elapsedMs += delta;
+      display.textContent = fmtStopwatch(elapsedMs);
+      const frac = (elapsedMs % 60000) / 60000;
+      setRing(frac, false);
+    }
+  }
+
+  function finishCountdown() {
+    running = false;
+    clearInterval(intervalId);
+    display.classList.add('done');
+    statusEl.textContent = '⏰ 완료되었습니다!';
+    startBtn.classList.remove('hidden');
+    startBtn.textContent = '다시 시작';
+    pauseBtn.classList.add('hidden');
+    playBeep();
+  }
+
+  function playBeep() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      let t = ctx.currentTime;
+      for (let i = 0; i < 3; i++) {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = 880;
+        gain.gain.setValueAtTime(0.2, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(t);
+        osc.stop(t + 0.35);
+        t += 0.45;
+      }
+    } catch (e) { /* audio unavailable */ }
+  }
+
+  function start() {
+    if (mode === 'countdown' && remainingMs <= 0) {
+      const h = parseInt(inpH.value) || 0;
+      const m = parseInt(inpM.value) || 0;
+      const s = parseInt(inpS.value) || 0;
+      totalMs = (h * 3600 + m * 60 + s) * 1000;
+      remainingMs = totalMs;
+      if (totalMs <= 0) {
+        statusEl.textContent = '시간을 설정해주세요.';
+        return;
+      }
+      display.classList.remove('done');
+    }
+    running = true;
+    lastTick = Date.now();
+    statusEl.textContent = '';
+    startBtn.classList.add('hidden');
+    pauseBtn.classList.remove('hidden');
+    lapBtn.classList.toggle('hidden', mode !== 'stopwatch');
+    countdownSetup.classList.toggle('hidden', true);
+    intervalId = setInterval(tick, 100);
+  }
+
+  function pause() {
+    running = false;
+    clearInterval(intervalId);
+    startBtn.classList.remove('hidden');
+    startBtn.textContent = '재개';
+    pauseBtn.classList.add('hidden');
+  }
+
+  function addLap() {
+    lapCount++;
+    const lapTime = elapsedMs - lastLapMs;
+    lastLapMs = elapsedMs;
+    lapsEl.classList.remove('hidden');
+    const row = document.createElement('div');
+    row.className = 'lap-row';
+    row.innerHTML = `<span>랩 ${lapCount}</span><span>${fmtStopwatch(lapTime)} · 총 ${fmtStopwatch(elapsedMs)}</span>`;
+    lapsEl.prepend(row);
+  }
+
+  tabs.forEach(t => t.addEventListener('click', () => switchMode(t.dataset.mode)));
+
+  [inpH, inpM, inpS].forEach(inp => inp.addEventListener('change', () => { if (!running) resetAll(); }));
+
+  manageToggle.addEventListener('click', () => {
+    addForm.classList.toggle('hidden');
+  });
+
+  cancelCatBtn.addEventListener('click', () => {
+    addForm.classList.add('hidden');
+    catName.value = '';
+  });
+
+  saveCatBtn.addEventListener('click', () => {
+    const name = catName.value.trim();
+    const h = parseInt(catH.value) || 0;
+    const m = parseInt(catM.value) || 0;
+    const s = parseInt(catS.value) || 0;
+    const sec = h * 3600 + m * 60 + s;
+    if (!name) {
+      catName.focus();
+      return;
+    }
+    if (sec <= 0) {
+      return;
+    }
+    categories.push({ id: 'c' + Date.now(), name, sec });
+    saveCategories();
+    renderCategories();
+    catName.value = '';
+    addForm.classList.add('hidden');
+  });
+
+  startBtn.addEventListener('click', start);
+  pauseBtn.addEventListener('click', pause);
+  resetBtn.addEventListener('click', resetAll);
+  lapBtn.addEventListener('click', addLap);
+
+  renderCategories();
+  resetAll();
+})();
+</script>
+</body>
+</html>
